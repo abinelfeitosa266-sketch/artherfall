@@ -1,0 +1,1360 @@
+
+<!-- ... existing code ... -->
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>AETHERFALL: SHATTERED CHRONICLES — Chapter I: The Clockwork Abyss</title>
+  <!-- Dynamic Favicons injected via JS from the master vector emblem -->
+  <link id="dynamic-favicon" rel="icon" type="image/png" sizes="32x32" href="" />
+  <link id="dynamic-favicon-hd" rel="icon" type="image/png" sizes="64x64" href="" />
+  <link id="dynamic-apple-icon" rel="apple-touch-icon" sizes="180x180" href="" />
+  <style>
+    /* =========================================================================
+       CUSTOM TYPOGRAPHY DEFINITIONS (LOGO DISPLAY FONT vs. GAME INTERFACE FONT)
+       ========================================================================= */
+    @import url('https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@700;900&family=Chakra+Petch:ital,wght@0,400;0,600;0,700;1,400&family=Space+Grotesk:wght@500;700&display=swap');
+
+    :root {
+      --font-logo: 'Cinzel Decorative', 'Palatino Linotype', 'Book Antiqua', Georgia, serif;
+      --font-game: 'Chakra Petch', 'Space Grotesk', 'Courier New', monospace, sans-serif;
+      --bg-void: #070913;
+<!-- ... existing code ... -->
+      background: linear-gradient(135deg, rgba(2, 132, 199, 0.45), rgba(168, 85, 247, 0.45));
+      box-shadow: 0 0 12px rgba(0, 240, 255, 0.35);
+    }
+
+    /* Network Status & Multiplayer Pill */
+    .net-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 4px 12px;
+      border-radius: 999px;
+      font-size: 0.74rem;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      background: rgba(15, 23, 42, 0.9);
+      border: 1px solid rgba(56, 189, 248, 0.45);
+      color: #e0f2fe;
+    }
+
+    .net-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #38bdf8;
+      box-shadow: 0 0 8px #38bdf8;
+    }
+
+    .net-dot.online {
+      background: #4ade80;
+      box-shadow: 0 0 10px #4ade80;
+    }
+
+    #scoreboard-overlay {
+      position: fixed;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      z-index: 35;
+      width: min(92vw, 520px);
+      background: rgba(9, 13, 28, 0.94);
+      border: 1px solid #ffd166;
+      border-radius: 16px;
+      padding: 16px;
+      box-shadow: 0 20px 50px rgba(0,0,0,0.85);
+      pointer-events: none;
+    }
+
+    #scoreboard-overlay.hidden {
+      display: none !important;
+    }
+
+    /* =========================================================================
+       MOBILE TOUCH CONTROLS (ONLY SHOWN ON TOUCH / MOBILE MODE)
+<!-- ... existing code ... -->
+  <!-- Toast Notification Banner -->
+  <div id="toast-banner" class="toast-banner"></div>
+
+  <!-- Live Multiplayer Scoreboard (Hold TAB on PC or Toggle on HUD) -->
+  <div id="scoreboard-overlay" class="hidden">
+    <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid rgba(212,175,55,0.35); padding-bottom:8px; margin-bottom:10px;">
+      <span style="color:#ffd166; font-weight:700; letter-spacing:0.1em;" data-i18n="mp_scoreboard">⚔ ARENA ROSTER & SCOREBOARD</span>
+      <span id="sb-room-label" style="font-size:0.75rem; color:#38bdf8;">ROOM: GLOBAL</span>
+    </div>
+    <div id="scoreboard-rows" style="display:flex; flex-direction:column; gap:6px; font-size:0.84rem;"></div>
+  </div>
+
+  <!-- =======================================================================
+       IN-GAME HUD (HEADS-UP DISPLAY)
+       ======================================================================= -->
+  <div id="hud-layer" class="hidden">
+<!-- ... existing code ... -->
+      <!-- Center: Chapter I Objective, Network Status & Wave Timer -->
+      <div class="hud-card" style="text-align:center; min-width:230px; display:flex; flex-direction:column; align-items:center; gap:4px;">
+        <div id="hud-chapter-label" style="font-size:0.68rem; color:#7dd3fc; letter-spacing:0.14em; font-weight:700;">CHAPTER I: THE CLOCKWORK ABYSS</div>
+        <div id="hud-objective-text" style="font-size:0.88rem; font-weight:700; color:#fef08a;">Destroy Containment Pillars: 0 / 3</div>
+        <div style="display:flex; justify-content:center; gap:12px; font-size:0.76rem; color:#cbd5e1;">
+          <span id="hud-timer">00:00</span>
+          <span>•</span>
+          <span id="hud-kills">☠ 0</span>
+          <span>•</span>
+          <span id="hud-wave">WAVE 1</span>
+        </div>
+        <!-- Real-Time Hybrid Network Pill & Mode Switch -->
+        <div class="hud-interactive" style="display:flex; gap:6px; align-items:center; flex-wrap:wrap; justify-content:center; margin-top:2px;">
+          <span class="net-pill" id="hud-net-pill">
+            <span class="net-dot" id="hud-net-dot"></span>
+            <span id="hud-net-text">SOLO • PRIVATE MODE</span>
+          </span>
+          <button id="btn-hud-mp-mode" class="arcane-btn" style="padding:3px 9px; font-size:0.7rem;" title="Switch Co-op / PvP">🤝 CO-OP</button>
+          <button id="btn-hud-invite" class="arcane-btn" style="padding:3px 9px; font-size:0.7rem;" title="Copy Invite Link">🔗</button>
+        </div>
+      </div>
+
+      <!-- Right: Stances & Quick Action Buttons -->
+      <div class="hud-card hud-interactive" style="display:flex; flex-direction:column; gap:8px; align-items:flex-end;">
+        <div style="display:flex; gap:6px; flex-wrap:wrap; justify-content:flex-end;">
+          <button id="btn-hud-roster" class="arcane-btn" style="padding:6px 10px; font-size:0.78rem;" title="Players (TAB)">👥 1</button>
+          <button id="btn-hud-audio" class="arcane-btn" style="padding:6px 10px; font-size:0.78rem;" title="Mute/Unmute (M)">🔊</button>
+          <button id="btn-hud-autofire" class="arcane-btn" style="padding:6px 10px; font-size:0.78rem;" title="Toggle Auto-Fire (C)">⚡ AUTO</button>
+          <button id="btn-hud-pause" class="arcane-btn" style="padding:6px 12px; font-size:0.78rem;" title="Pause (ESC)">❚❚</button>
+        </div>
+<!-- ... existing code ... -->
+        <span><b style="color:#ffd166;">[R]</b> <span data-i18n="skill_overdrive">Overdrive</span> <span id="cd-overdrive" style="color:#38bdf8;">READY</span></span>
+        <span><b style="color:#ffd166;">[MMB]</b> <span data-i18n="skill_detonate">Detonate</span></span>
+        <span><b style="color:#ffd166;">[TAB]</b> <span data-i18n="mp_roster_key">Roster</span></span>
+        <span><b style="color:#00f0ff;">[CIRCLE DRAG]</b> <span data-i18n="skill_vortex">Aether Vortex</span></span>
+      </div>
+    </div>
+  </div>
+
+  <!-- =======================================================================
+       MOBILE TOUCH CONTROLS (ONLY ON TOUCH DEVICES / MOBILE MODE)
+       ======================================================================= -->
+  <div id="mobile-controls">
+    <div id="joystick-zone">
+      <div id="joystick-knob"></div>
+    </div>
+    <div class="touch-action-cluster">
+      <button class="touch-btn" id="touch-btn-gravity"><span>Q</span><span data-i18n="mob_pull">PULL</span></button>
+      <button class="touch-btn" id="touch-btn-stasis"><span>F</span><span data-i18n="mob_stop">STASIS</span></button>
+      <button class="touch-btn" id="touch-btn-dash" style="border-color:#ffd166;"><span>⚡</span><span data-i18n="mob_dash">DASH</span></button>
+      <button class="touch-btn" id="touch-btn-overdrive" style="border-color:#a855f7;"><span>★</span><span data-i18n="mob_ult">ULT</span></button>
+    </div>
+  </div>
+
+  <!-- =======================================================================
+       SCREEN 1: MAIN MENU (TITLE, VECTOR EMBLEM, CHAPTER SUBTITLE, OPTIONS)
+       ======================================================================= -->
+  <div id="screen-main-menu" class="ui-layer">
+    <div class="glass-panel" style="max-width:780px; text-align:center; display:flex; flex-direction:column; align-items:center; gap:12px;">
+      <!-- Master Vector Logo Emblem (Also generates Dynamic Favicon) -->
+      <div id="logo-emblem-container" style="width:102px; height:102px; filter:drop-shadow(0 0 22px rgba(0,240,255,0.55));"></div>
+
+      <div>
+        <h1 class="logo-title" style="font-size:clamp(2rem, 5.2vw, 3.3rem);">AETHERFALL</h1>
+        <div class="logo-subtitle-main" style="font-size:clamp(0.95rem, 2.2vw, 1.3rem);">SHATTERED CHRONICLES</div>
+        <div class="chapter-badge">
+          <span>⚙</span>
+          <span data-i18n="chapter_subtitle">CHAPTER I: THE CLOCKWORK ABYSS</span>
+          <span>⚙</span>
+        </div>
+      </div>
+
+      <!-- Detected Platform, Auto-Locale & Hybrid Network Status Pill -->
+      <div style="display:flex; gap:8px; flex-wrap:wrap; justify-content:center; font-size:0.76rem; color:#94a3b8;">
+        <span id="badge-platform" style="padding:4px 12px; border-radius:999px; background:rgba(30,41,59,0.85); border:1px solid rgba(56,189,248,0.35);"></span>
+        <span id="badge-locale" style="padding:4px 12px; border-radius:999px; background:rgba(30,41,59,0.85); border:1px solid rgba(212,175,55,0.35);"></span>
+        <span class="net-pill" id="menu-net-pill">
+          <span class="net-dot" id="menu-net-dot"></span>
+          <span id="menu-net-text">SOLO • PRIVATE MODE</span>
+        </span>
+      </div>
+
+      <!-- Player Identity, Room Code & Seamless Drop-In Mode (Co-op / PvP) -->
+      <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(175px, 1fr)); gap:8px; width:100%; max-width:640px; background:rgba(15,23,42,0.72); padding:10px; border-radius:14px; border:1px solid rgba(56,189,248,0.28);">
+        <div style="text-align:left;">
+          <label style="font-size:0.7rem; color:#7dd3fc; display:block; margin-bottom:3px;" data-i18n="mp_player_name">WARDEN CALLSIGN</label>
+          <input type="text" id="input-player-name" class="arcane-input" maxlength="16" placeholder="ChronoWarden" style="padding:6px 10px; font-size:0.82rem;" />
+        </div>
+        <div style="text-align:left;">
+          <label style="font-size:0.7rem; color:#7dd3fc; display:block; margin-bottom:3px;" data-i18n="mp_room_code">ABYSS ROOM (?room=)</label>
+          <div style="display:flex; gap:5px;">
+            <input type="text" id="input-room-code" class="arcane-input" maxlength="18" value="global" style="padding:6px 10px; font-size:0.82rem;" />
+            <button id="btn-menu-copy-link" class="arcane-btn" style="padding:6px 10px; font-size:0.78rem;" title="Copy Invite URL">🔗</button>
+          </div>
+        </div>
+        <div style="text-align:left;">
+          <label style="font-size:0.7rem; color:#7dd3fc; display:block; margin-bottom:3px;" data-i18n="mp_interaction_mode">MULTIPLAYER MODE</label>
+          <select id="select-mp-mode" class="arcane-select" style="padding:6px 10px; font-size:0.82rem;">
+            <option value="coop">🤝 Co-op Allies (Revive + Shared)</option>
+            <option value="pvp">⚔️ PvP Arena (Free-For-All)</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- Primary Menu Actions -->
+      <div style="display:flex; flex-direction:column; gap:10px; width:100%; max-width:390px; margin-top:2px;">
+        <button id="btn-menu-play" class="arcane-btn primary" data-i18n="menu_play">▶ Enter The Abyss</button>
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
+<!-- ... existing code ... -->
+      <!-- Class Selection -->
+      <div>
+        <h3 style="font-size:0.9rem; color:#7dd3fc; margin-bottom:8px; letter-spacing:0.08em;" data-i18n="prep_choose_hero">1. SELECT CHRONO-VESSEL</h3>
+        <div class="grid-cards" id="hero-cards-container"></div>
+      </div>
+
+      <!-- Difficulty Selection -->
+      <div>
+        <h3 style="font-size:0.9rem; color:#7dd3fc; margin-bottom:8px; letter-spacing:0.08em;" data-i18n="prep_choose_diff">2. SELECT ABYSSAL RESONANCE (DIFFICULTY)</h3>
+        <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(180px, 1fr)); gap:10px;" id="difficulty-cards-container"></div>
+      </div>
+
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px; margin-top:6px;">
+        <span style="font-size:0.78rem; color:#94a3b8;" data-i18n="mp_instant_note">⚡ Instant Launch: Starts solo immediately & syncs others automatically when they join!</span>
+        <button id="btn-start-expedition" class="arcane-btn primary" data-i18n="prep_launch">⚔ Launch Chapter I</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- =======================================================================
+       SCREEN 3: SETTINGS (AUDIO MIXER, GRAPHICS, LANGUAGE, CURSOR STUDIO)
+<!-- ... existing code ... -->
+        <div class="hud-card" style="font-size:0.82rem; line-height:1.6;">
+          <h3 style="color:#ffd166; margin-bottom:6px;" data-i18n="ctrl_kb_header">⌨ KEYBOARD (STANDARD + CUSTOM)</h3>
+          <p><b style="color:#38bdf8;">WASD / Arrows:</b> <span data-i18n="ctrl_move">Move Chrono-Warden</span></p>
+          <p><b style="color:#38bdf8;">SPACE:</b> <span data-i18n="ctrl_dash">Phase Dash (Invulnerable)</span></p>
+          <p><b style="color:#38bdf8;">E:</b> <span data-i18n="ctrl_interact">Detonate Mines / Revive Ally</span></p>
+          <p><b style="color:#a855f7;">Q (Custom):</b> <span data-i18n="ctrl_q">Gravity Singularity Pulse</span></p>
+          <p><b style="color:#a855f7;">F (Custom):</b> <span data-i18n="ctrl_f">Chrono Stasis Field (Freezes Bullets)</span></p>
+          <p><b style="color:#a855f7;">R (Custom):</b> <span data-i18n="ctrl_r">Aether Overdrive Mode</span></p>
+          <p><b style="color:#a855f7;">TAB / C / M / ESC:</b> <span data-i18n="ctrl_misc">Scoreboard / Auto-Fire / Mute / Pause</span></p>
+        </div>
+
+        <!-- Standard & Non-Standard Mouse Actions -->
+<!-- ... existing code ... -->
+  <!-- =======================================================================
+       SCREEN 7: PAUSE OVERLAY
+       ======================================================================= -->
+  <div id="screen-pause" class="ui-layer hidden">
+    <div class="glass-panel" style="max-width:460px; text-align:center; display:flex; flex-direction:column; gap:11px;">
+      <h2 style="font-family:var(--font-logo); color:#ffd166; font-size:1.8rem;" data-i18n="pause_title">CHRONO-PAUSE</h2>
+      <p style="font-size:0.85rem; color:#94a3b8;" data-i18n="chapter_subtitle">CHAPTER I: THE CLOCKWORK ABYSS</p>
+      <div style="display:flex; gap:8px; justify-content:center; flex-wrap:wrap;">
+        <button id="btn-pause-mp-mode" class="arcane-btn" style="padding:8px 14px; font-size:0.8rem;">🤝 Mode: CO-OP</button>
+        <button id="btn-pause-copy-link" class="arcane-btn" style="padding:8px 14px; font-size:0.8rem;">🔗 <span data-i18n="mp_copy_invite">Copy Invite Link</span></button>
+      </div>
+      <button id="btn-pause-resume" class="arcane-btn primary" data-i18n="pause_resume">▶ Resume Expedition</button>
+      <button id="btn-pause-settings" class="arcane-btn" data-i18n="menu_settings">⚙ Settings</button>
+      <button id="btn-pause-controls" class="arcane-btn" data-i18n="menu_controls">🎮 Controls & Cursor</button>
+      <button id="btn-pause-quit" class="arcane-btn danger" data-i18n="pause_quit">✖ Abandon Run</button>
+    </div>
+  </div>
+
+  <!-- =======================================================================
+       SCREEN 8: VICTORY / GAME OVER RESULTS
+<!-- ... existing code ... -->
+      <div style="display:flex; gap:12px; justify-content:center; flex-wrap:wrap; margin-top:6px;">
+        <button id="btn-end-retry" class="arcane-btn primary" data-i18n="end_retry">↻ Play Again</button>
+        <button id="btn-end-menu" class="arcane-btn" data-i18n="end_menu">⌂ Main Menu</button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+    import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+    import { getFirestore, doc, setDoc, deleteDoc, onSnapshot, collection } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+    (() => {
+      'use strict';
+
+      /* =========================================================================
+         1. MASTER VECTOR LOGO & DYNAMIC MULTI-DEVICE FAVICON GENERATOR
+         ========================================================================= */
+      const MASTER_LOGO_SVG = `
+<!-- ... existing code ... -->
+      function injectMasterLogoAndFavicons() {
+        const container = document.getElementById('logo-emblem-container');
+        if (container) container.innerHTML = MASTER_LOGO_SVG;
+
+        // Render SVG into offscreen canvas to generate crisp PNG Data URLs (32x32, 64x64, 180x180) for desktop & mobile favicons
+        const img = new Image();
+        const svgBlob = new Blob([MASTER_LOGO_SVG], { type: 'image/svg+xml;charset=utf-8' });
+        const url = URL.createObjectURL(svgBlob);
+        img.onload = () => {
+          const makePng = (size) => {
+            const c = document.createElement('canvas');
+            c.width = size;
+            c.height = size;
+            c.getContext('2d').drawImage(img, 0, 0, size, size);
+            return c.toDataURL('image/png');
+          };
+          const icon32 = document.getElementById('dynamic-favicon');
+          const icon64 = document.getElementById('dynamic-favicon-hd');
+          const apple180 = document.getElementById('dynamic-apple-icon');
+          if (icon32) icon32.href = makePng(32);
+          if (icon64) icon64.href = makePng(64);
+          if (apple180) apple180.href = makePng(180);
+          URL.revokeObjectURL(url);
+        };
+        img.src = url;
+      }
+
+      /* =========================================================================
+         2. GLOBAL INTERNATIONALIZATION (AUTO-DETECTS ALL COUNTRIES & LANGUAGES)
+         ========================================================================= */
+<!-- ... existing code ... -->
+          obj_pillars: 'Destroy Containment Pillars',
+          obj_boss: 'DEFEAT GUARDIAN: CHRONOS GOLEM!',
+          win_title: 'CHAPTER I CONQUERED',
+          win_sub: 'The Clockwork Abyss falls silent. The Aether Seal is restored.',
+          lose_title: 'VESSEL SHATTERED',
+          lose_sub: 'Time consumed your mortal echo in the Abyss.',
+          mp_solo_status: 'SOLO • PRIVATE MODE',
+          mp_online_status: 'MULTIPLAYER ONLINE • {n} PLAYERS',
+          mp_player_name: 'WARDEN CALLSIGN',
+          mp_room_code: 'ABYSS ROOM (?room=)',
+          mp_interaction_mode: 'MULTIPLAYER MODE',
+          mp_instant_note: '⚡ Instant Launch: Starts solo immediately & syncs others automatically when they join!',
+          mp_copy_invite: 'Copy Invite Link',
+          mp_copied: '🔗 Invite Link Copied! Share to play together!',
+          mp_scoreboard: '⚔ ARENA ROSTER & SCOREBOARD',
+          mp_roster_key: 'Roster',
+          mp_joined: '✨ {name} entered the Abyss!',
+          mp_left: '💨 {name} departed the Abyss.',
+          mp_reviving: '💚 REVIVING ALLY... {pct}%',
+          mp_revived: '✨ ALLY RESTORED TO BATTLE!'
+        },
+        pt: {
+          chapter_subtitle: 'CAPÍTULO I: O ABISMO MECÂNICO',
+          menu_play: '▶ Entrar no Abismo',
+          menu_codex: '📖 Compêndio',
+          menu_achievements: '🏆 Troféus',
+          menu_settings: '⚙ Configurações',
+          menu_controls: '🎮 Controles e Cursor',
+          audio_music: 'Música',
+          audio_test: 'Testar Som',
+          btn_back: '← Voltar',
+          prep_title: 'PREPARAÇÃO DA EXPEDIÇÃO',
+          prep_choose_hero: '1. ESCOLHA O RECEPTÁCULO CRONO-ARCANO',
+          prep_choose_diff: '2. RESSONÂNCIA DO ABISMO (DIFICULDADE)',
+          prep_launch: '⚔ Iniciar Capítulo I',
+          settings_title: '⚙ CONFIGURAÇÕES DO SISTEMA',
+          settings_audio: '🔊 SINTETIZADOR DE ÁUDIO PROCEDURAL',
+          vol_master: 'Volume Geral',
+          vol_music: 'Volume da Trilha Sonora',
+          vol_sfx: 'Efeitos Sonoros (SFX)',
+          music_theme_select: 'Ouvir Tema Musical de Interface:',
+          settings_general: '🌐 IDIOMA, CONTROLES E GRÁFICOS',
+          settings_language: 'Idioma Global (Detectado Automaticamente):',
+          settings_input_mode: 'Modo de Controle (PC / Celular):',
+          settings_particles: 'Densidade de Partículas e Tremor:',
+          cursor_locked_demo: '🔒 Relíquia Bloqueada (Passe o cursor para testar)',
+          controls_title: '🎮 CONTROLES PC E CELULAR + ATLAS DO CURSOR',
+          ctrl_kb_header: '⌨ TECLADO (PADRÃO + PERSONALIZADAS)',
+          ctrl_move: 'Mover Guardião do Éter',
+          ctrl_dash: 'Impulso Dimensional (Invulnerável)',
+          ctrl_interact: 'Detonar Minas / Reviver Aliado',
+          ctrl_q: 'Pulso de Singularidade Gravitacional',
+          ctrl_f: 'Campo de Estase Temporal (Congela Tiros)',
+          ctrl_r: 'Sobrecarga Arcana (Modo Fúria)',
+          ctrl_misc: 'Placar / Tiro Auto / Mutar / Pausar',
+          ctrl_mouse_header: '🖱 MOUSE (PADRÃO + AÇÕES EXCLUSIVAS)',
+          ctrl_lmb: 'Disparo Primário / Selecionar',
+          ctrl_rmb: 'Teleporte Curto Direcional (Blink)',
+          ctrl_mmb: 'Detonar Minas Instáveis de Éter',
+          ctrl_wheel: 'Alternar entre 3 Posturas de Armas',
+          ctrl_gesture: 'Segure o botão esquerdo e faça um círculo rápido para criar um Vórtice de Éter!',
+          ctrl_mob_cursor_header: '📱 TOQUE NO CELULAR E 8 CURSORES NO PC',
+          ctrl_touch_desc: 'Sem cursor em celulares. Analógico esquerdo no dedo + botões táteis à direita e mira inteligente.',
+          stance_blades: 'Lâminas de Éter',
+          stance_prism: 'Raio Prisma',
+          stance_orbs: 'Orbes Temporais',
+          skill_dash: 'Impulso',
+          skill_blink: 'Teleporte',
+          skill_gravity: 'Pulso Grav.',
+          skill_stasis: 'Estase',
+          skill_overdrive: 'Sobrecarga',
+          skill_detonate: 'Detonar',
+          skill_vortex: 'Vórtice',
+          mob_pull: 'PUXAR',
+          mob_stop: 'ESTASE',
+          mob_dash: 'DASH',
+          mob_ult: 'SUPREMA',
+          lvlup_sub: 'RESSONÂNCIA DE ÉTER ALCANÇADA',
+          lvlup_title: 'ESCOLHA UM APRIMORAMENTO ARCANO',
+          pause_title: 'PAUSA TEMPORAL',
+          pause_resume: '▶ Continuar Expedição',
+          pause_quit: '✖ Abandonar Partida',
+          end_retry: '↻ Jogar Novamente',
+          end_menu: '⌂ Menu Principal',
+          obj_pillars: 'Destrua os Pilares de Contenção',
+          obj_boss: 'DERROTE O GUARDIÃO: GOLEM DE CHRONOS!',
+          win_title: 'CAPÍTULO I CONQUISTADO',
+          win_sub: 'O Abismo Mecânico silenciou. O Selo de Éter foi restaurado.',
+          lose_title: 'RECEPTÁCULO ESTILHAÇADO',
+          lose_sub: 'O tempo consumiu seu eco no Abismo.',
+          mp_solo_status: 'SOLO • MODO PRIVADO',
+          mp_online_status: 'MULTIPLAYER ONLINE • {n} JOGADORES',
+          mp_player_name: 'NOME DO GUARDIÃO',
+          mp_room_code: 'SALA DO ABISMO (?room=)',
+          mp_interaction_mode: 'MODO MULTIPLAYER',
+          mp_instant_note: '⚡ Início Instantâneo: Começa solo na hora e conecta outros jogadores automaticamente quando entrarem!',
+          mp_copy_invite: 'Copiar Link de Convite',
+          mp_copied: '🔗 Link Copiado! Compartilhe para jogarem juntos!',
+          mp_scoreboard: '⚔ PLACAR E JOGADORES NA ARENA',
+          mp_roster_key: 'Placar',
+          mp_joined: '✨ {name} entrou no Abismo!',
+          mp_left: '💨 {name} saiu do Abismo.',
+          mp_reviving: '💚 REVIVENDO ALIADO... {pct}%',
+          mp_revived: '✨ ALIADO REVIVIDO EM COMBATE!'
+        },
+        es: {
+          chapter_subtitle: 'CAPÍTULO I: EL ABISMO MECÁNICO',
+          menu_play: '▶ Entrar al Abismo',
+          menu_codex: '📖 Compendio',
+          menu_achievements: '🏆 Trofeos',
+          menu_settings: '⚙ Configuración',
+          menu_controls: '🎮 Controles y Cursor',
+          audio_music: 'Música',
+          audio_test: 'Probar Sonido',
+          btn_back: '← Volver',
+          prep_title: 'PREPARACIÓN DE EXPEDICIÓN',
+          prep_choose_hero: '1. ELIGE TU RECEPTÁCULO CRONO-ARCANO',
+          prep_choose_diff: '2. RESONANCIA DEL ABISMO (DIFICULTAD)',
+          prep_launch: '⚔ Iniciar Capítulo I',
+          settings_title: '⚙ CONFIGURACIÓN DEL SISTEMA',
+          settings_audio: '🔊 SINTETIZADOR DE AUDIO PROCEDURAL',
+          vol_master: 'Volumen Maestro',
+          vol_music: 'Volumen de Música',
+          vol_sfx: 'Efectos de Sonido (SFX)',
+          music_theme_select: 'Escuchar Tema Musical:',
+          settings_general: '🌐 IDIOMA, CONTROLES Y GRÁFICOS',
+          settings_language: 'Idioma Global (Detección Automática):',
+          settings_input_mode: 'Modo de Control (PC / Móvil):',
+          settings_particles: 'Partículas y Vibración:',
+          cursor_locked_demo: '🔒 Reliquia Bloqueada (Pasa el cursor)',
+          controls_title: '🎮 CONTROLES PC Y MÓVIL + CURSOR',
+          ctrl_kb_header: '⌨ TECLADO (ESTÁNDAR + PERSONALIZADO)',
+          ctrl_move: 'Mover Guardián',
+          ctrl_dash: 'Impulso de Fase',
+          ctrl_interact: 'Detonar Minas / Revivir Aliado',
+          ctrl_q: 'Pulso Gravitacional',
+          ctrl_f: 'Estasis Temporal',
+          ctrl_r: 'Sobrecarga Arcana',
+          ctrl_misc: 'Marcador / Auto-Disparo / Silenciar / Pausa',
+          ctrl_mouse_header: '🖱 RATÓN (ESTÁNDAR + PERSONALIZADO)',
+          ctrl_lmb: 'Disparo Primario / Seleccionar',
+          ctrl_rmb: 'Teletransporte Corto (Blink)',
+          ctrl_mmb: 'Detonar Minas de Éter',
+          ctrl_wheel: 'Cambiar 3 Posturas de Armas',
+          ctrl_gesture: '¡Mantén clic izquierdo y traza un círculo para invocar un Vórtice de Éter!',
+          ctrl_mob_cursor_header: '📱 MÓVIL TÁCTIL Y 8 CURSORES PC',
+          ctrl_touch_desc: 'Sin cursor en móviles. Joystick virtual izquierdo + botones táctiles derechos.',
+          stance_blades: 'Hojas de Éter',
+          stance_prism: 'Rayo Prisma',
+          stance_orbs: 'Orbes Crono',
+          skill_dash: 'Impulso',
+          skill_blink: 'Destello',
+          skill_gravity: 'Gravedad',
+          skill_stasis: 'Estasis',
+          skill_overdrive: 'Sobrecarga',
+          skill_detonate: 'Detonar',
+          skill_vortex: 'Vórtice',
+          mob_pull: 'ATRAER',
+          mob_stop: 'ESTASIS',
+          mob_dash: 'IMPULSO',
+          mob_ult: 'SUPREMA',
+          lvlup_sub: 'RESONANCIA DE ÉTER ALCANZADA',
+          lvlup_title: 'ELIGE UNA MEJORA ARCANA',
+          pause_title: 'PAUSA TEMPORAL',
+          pause_resume: '▶ Reanudar',
+          pause_quit: '✖ Abandonar',
+          end_retry: '↻ Jugar de Nuevo',
+          end_menu: '⌂ Menú Principal',
+          obj_pillars: 'Destruye los Pilares de Contención',
+          obj_boss: '¡DERROTA AL GUARDIÁN: GOLEM DE CHRONOS!',
+          win_title: 'CAPÍTULO I CONQUISTADO',
+          win_sub: 'El Abismo Mecánico queda en silencio.',
+          lose_title: 'RECEPTÁCULO DESTRUIDO',
+          lose_sub: 'El tiempo consumió tu eco en el Abismo.',
+          mp_solo_status: 'SOLO • MODO PRIVADO',
+          mp_online_status: 'MULTIJUGADOR EN LÍNEA • {n} JUGADORES',
+          mp_player_name: 'NOMBRE DEL GUARDIÁN',
+          mp_room_code: 'SALA (?room=)',
+          mp_interaction_mode: 'MODO MULTIJUGADOR',
+          mp_instant_note: '⚡ Inicio Instantáneo: Empieza solo al instante y conecta a otros al unirse.',
+          mp_copy_invite: 'Copiar Enlace',
+          mp_copied: '🔗 ¡Enlace copiado! Compártelo para jugar juntos.',
+          mp_scoreboard: '⚔ MARCADOR DE LA ARENA',
+          mp_roster_key: 'Marcador',
+          mp_joined: '✨ ¡{name} entró al Abismo!',
+          mp_left: '💨 {name} salió del Abismo.',
+          mp_reviving: '💚 REVIVIENDO ALIADO... {pct}%',
+          mp_revived: '✨ ¡ALIADO REVIVIDO!'
+        }
+      };
+
+      // Universal fallback merger so ALL 19+ languages & regional variants work seamlessly
+      function getTranslation(langCode, key, vars = null) {
+        const base = (langCode || 'en').toLowerCase().split('-')[0];
+        let str = (I18N_DICTIONARY[base] && I18N_DICTIONARY[base][key])
+          ? I18N_DICTIONARY[base][key]
+          : (I18N_DICTIONARY.en[key] || key);
+        if (vars) {
+          Object.entries(vars).forEach(([k, v]) => {
+            str = str.replace(`{${k}}`, v);
+          });
+        }
+        return str;
+      }
+
+      /* =========================================================================
+         3. HYBRID AUTOMATIC SINGLE-PLAYER / REAL-TIME MULTIPLAYER ENGINE
+            (Firestore Cloud Sync for GitHub Pages + Resilient Local Multi-Tab Channel)
+         ========================================================================= */
+      class HybridMultiplayerNetwork {
+        constructor() {
+          this.playerId = 'w_' + Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4);
+          this.playerName = 'Warden-' + this.playerId.slice(2, 6).toUpperCase();
+          this.roomId = this.getInitialRoomFromUrl();
+          this.mpMode = 'coop'; // 'coop' | 'pvp'
+          this.peers = new Map(); // playerId -> peer state
+          this.db = null;
+          this.user = null;
+          this.appId = typeof __app_id !== 'undefined' ? __app_id : 'aetherfall-shattered-chronicles';
+          this.unsubFirestore = null;
+          this.bc = null;
+          this.syncInterval = null;
+          this.lastPacketSeq = 0;
+          this.processedEventIds = new Set();
+        }
+
+        getInitialRoomFromUrl() {
+          try {
+            const params = new URLSearchParams(window.location.search);
+            const r = params.get('room');
+            if (r && r.trim()) return r.trim().toLowerCase().replace(/[^a-z0-9_-]/g, '').slice(0, 18) || 'global';
+          } catch (_) {}
+          return 'global';
+        }
+
+        setRoom(newRoom) {
+          const clean = (newRoom || 'global').trim().toLowerCase().replace(/[^a-z0-9_-]/g, '').slice(0, 18) || 'global';
+          if (clean === this.roomId) return;
+          this.leaveCurrentRoom();
+          this.roomId = clean;
+          this.peers.clear();
+          try {
+            const url = new URL(window.location.href);
+            url.searchParams.set('room', clean);
+            window.history.replaceState({}, '', url.toString());
+          } catch (_) {}
+          this.connectRoom();
+          this.updateNetworkUi();
+        }
+
+        async init() {
+          // 1. Setup Resilient BroadcastChannel + Storage fallback (works offline/multi-tab & static hosts)
+          this.setupLocalChannel();
+
+          // 2. Setup Cloud Firestore Real-Time Sync when Firebase config is available
+          try {
+            if (typeof __firebase_config !== 'undefined' && __firebase_config) {
+              const cfg = JSON.parse(__firebase_config);
+              const fbApp = initializeApp(cfg);
+              const auth = getAuth(fbApp);
+              this.db = getFirestore(fbApp);
+
+              if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+                await signInWithCustomToken(auth, __initial_auth_token);
+              } else {
+                await signInAnonymously(auth);
+              }
+              this.user = auth.currentUser;
+            }
+          } catch (err) {
+            console.warn('Cloud sync running in local-mesh fallback mode:', err);
+          }
+
+          this.connectRoom();
+          this.startHeartbeat();
+          window.addEventListener('beforeunload', () => this.leaveCurrentRoom());
+        }
+
+        setupLocalChannel() {
+          if (this.bc) {
+            try { this.bc.close(); } catch (_) {}
+          }
+          if ('BroadcastChannel' in window) {
+            this.bc = new BroadcastChannel(`aetherfall_room_${this.roomId}`);
+            this.bc.onmessage = (ev) => {
+              const msg = ev.data;
+              if (!msg || msg.sender === this.playerId) return;
+              if (msg.type === 'state') this.ingestPeerState(msg.payload);
+              else if (msg.type === 'leave') this.removePeer(msg.sender);
+              else if (msg.type === 'event') this.handleRemoteEvent(msg.event);
+            };
+          }
+        }
+
+        connectRoom() {
+          this.setupLocalChannel();
+          if (this.unsubFirestore) {
+            try { this.unsubFirestore(); } catch (_) {}
+            this.unsubFirestore = null;
+          }
+
+          if (this.db && this.user) {
+            try {
+              const colRef = collection(this.db, 'artifacts', this.appId, 'public', 'data', `room_${this.roomId}_players`);
+              this.unsubFirestore = onSnapshot(colRef, (snapshot) => {
+                const now = Date.now();
+                const seenIds = new Set();
+                snapshot.forEach((docSnap) => {
+                  const data = docSnap.data();
+                  if (!data || data.id === this.playerId) return;
+                  if (now - (data.updatedAt || 0) < 9000) {
+                    seenIds.add(data.id);
+                    this.ingestPeerState(data);
+                  }
+                });
+                for (const [pid] of this.peers) {
+                  if (!seenIds.has(pid) && now - (this.peers.get(pid).localSeenAt || 0) > 5000) {
+                    this.removePeer(pid);
+                  }
+                }
+              }, (err) => {
+                console.warn('Firestore listener notice:', err);
+              });
+            } catch (e) {
+              console.warn('Firestore room subscribe skipped:', e);
+            }
+          }
+        }
+
+        ingestPeerState(data) {
+          if (!data || !data.id || data.id === this.playerId) return;
+          const isNew = !this.peers.has(data.id);
+          const prev = this.peers.get(data.id) || {};
+          this.peers.set(data.id, {
+            ...prev,
+            ...data,
+            renderX: isNew ? data.x : (prev.renderX ?? data.x),
+            renderY: isNew ? data.y : (prev.renderY ?? data.y),
+            localSeenAt: Date.now()
+          });
+
+          if (data.latestEvent && !this.processedEventIds.has(data.latestEvent.eid)) {
+            this.processedEventIds.add(data.latestEvent.eid);
+            this.handleRemoteEvent(data.latestEvent);
+          }
+
+          if (isNew) {
+            audio.sfxLevelUp();
+            showToast(getTranslation(game.lang, 'mp_joined', { name: data.name || 'Warden' }));
+            this.updateNetworkUi();
+          }
+        }
+
+        removePeer(pid) {
+          const peer = this.peers.get(pid);
+          if (peer) {
+            this.peers.delete(pid);
+            showToast(getTranslation(game.lang, 'mp_left', { name: peer.name || 'Warden' }));
+            this.updateNetworkUi();
+          }
+        }
+
+        handleRemoteEvent(ev) {
+          if (!ev || ev.from === this.playerId) return;
+          if (ev.kind === 'shoot') {
+            game.remoteProjectiles.push({
+              ownerId: ev.from,
+              x: ev.x,
+              y: ev.y,
+              vx: Math.cos(ev.ang) * (ev.stance === 1 ? 820 : 540),
+              vy: Math.sin(ev.ang) * (ev.stance === 1 ? 820 : 540),
+              radius: 8,
+              dmg: ev.dmg || 20,
+              life: 0.85,
+              color: ev.color || '#38bdf8'
+            });
+          } else if (ev.kind === 'vortex') {
+            game.vortices.push({ x: ev.x, y: ev.y, radius: 135, life: 3.5, tickTimer: 0, remote: true });
+            spawnParticles(ev.x, ev.y, '#00f0ff', 20, 200);
+          } else if (ev.kind === 'pvp_hit' && ev.target === this.playerId && game.state === 'playing' && game.player && !game.player.downed) {
+            if (this.mpMode === 'pvp' && game.player.invuln <= 0) {
+              game.player.hp -= ev.dmg;
+              game.player.invuln = 0.25;
+              audio.sfxHitPlayer();
+              spawnParticles(game.player.x, game.player.y, '#ff3b5c', 10, 150);
+              if (game.player.hp <= 0) handlePlayerDownedOrDefeat();
+            }
+          } else if (ev.kind === 'revive' && ev.target === this.playerId && game.player && game.player.downed) {
+            game.player.downed = false;
+            game.player.hp = Math.round(game.player.maxHp * 0.6);
+            game.player.invuln = 2.0;
+            audio.sfxLevelUp();
+            spawnParticles(game.player.x, game.player.y, '#4ade80', 26, 220);
+            showToast(getTranslation(game.lang, 'mp_revived'));
+          }
+        }
+
+        broadcastAction(kind, extra = {}) {
+          const ev = {
+            eid: `${this.playerId}_${++this.lastPacketSeq}`,
+            from: this.playerId,
+            kind,
+            ...extra
+          };
+          this.latestEvent = ev;
+          if (this.bc) {
+            try { this.bc.postMessage({ type: 'event', sender: this.playerId, event: ev }); } catch (_) {}
+          }
+        }
+
+        buildMySnapshot() {
+          const p = game.player;
+          return {
+            id: this.playerId,
+            name: this.playerName,
+            inMatch: game.state === 'playing' || game.state === 'upgrade' || game.state === 'pause',
+            x: p ? Math.round(p.x) : 0,
+            y: p ? Math.round(p.y) : 0,
+            hp: p ? Math.max(0, Math.round(p.hp)) : 100,
+            maxHp: p ? p.maxHp : 100,
+            downed: p ? !!p.downed : false,
+            stance: p ? p.stance : 0,
+            color: p ? p.color : '#38bdf8',
+            kills: game.kills,
+            level: p ? p.level : 1,
+            mpMode: this.mpMode,
+            latestEvent: this.latestEvent || null,
+            updatedAt: Date.now()
+          };
+        }
+
+        startHeartbeat() {
+          if (this.syncInterval) clearInterval(this.syncInterval);
+          // Fast 120ms local tab sync + 280ms Firestore cloud sync
+          let tick = 0;
+          this.syncInterval = setInterval(async () => {
+            tick++;
+            const now = Date.now();
+            // Prune stale peers
+            for (const [pid, peer] of this.peers) {
+              if (now - (peer.localSeenAt || 0) > 6500) {
+                this.removePeer(pid);
+              }
+            }
+
+            const snap = this.buildMySnapshot();
+            if (this.bc) {
+              try { this.bc.postMessage({ type: 'state', sender: this.playerId, payload: snap }); } catch (_) {}
+            }
+
+            if (tick % 2 === 0 && this.db && this.user) {
+              try {
+                const docRef = doc(this.db, 'artifacts', this.appId, 'public', 'data', `room_${this.roomId}_players`, this.playerId);
+                await setDoc(docRef, snap);
+              } catch (_) {}
+            }
+            this.updateNetworkUi();
+          }, 130);
+        }
+
+        async leaveCurrentRoom() {
+          if (this.bc) {
+            try { this.bc.postMessage({ type: 'leave', sender: this.playerId }); } catch (_) {}
+          }
+          if (this.db && this.user) {
+            try {
+              const docRef = doc(this.db, 'artifacts', this.appId, 'public', 'data', `room_${this.roomId}_players`, this.playerId);
+              await deleteDoc(docRef);
+            } catch (_) {}
+          }
+        }
+
+        getTotalActivePlayers() {
+          return 1 + this.peers.size;
+        }
+
+        updateNetworkUi() {
+          const total = this.getTotalActivePlayers();
+          const isOnline = total >= 2;
+          const label = isOnline
+            ? getTranslation(game.lang, 'mp_online_status', { n: total })
+            : getTranslation(game.lang, 'mp_solo_status');
+
+          ['hud-net-text', 'menu-net-text'].forEach(id => {
+            const el = document.getElementById(id);
+            if (el) el.textContent = label;
+          });
+          ['hud-net-dot', 'menu-net-dot'].forEach(id => {
+            const dot = document.getElementById(id);
+            if (dot) dot.classList.toggle('online', isOnline);
+          });
+
+          const rosterBtn = document.getElementById('btn-hud-roster');
+          if (rosterBtn) rosterBtn.textContent = `👥 ${total}`;
+
+          const modeLabel = this.mpMode === 'coop' ? '🤝 CO-OP' : '⚔️ PVP';
+          const hudModeBtn = document.getElementById('btn-hud-mp-mode');
+          const pauseModeBtn = document.getElementById('btn-pause-mp-mode');
+          if (hudModeBtn) hudModeBtn.textContent = modeLabel;
+          if (pauseModeBtn) pauseModeBtn.textContent = `Mode: ${this.mpMode.toUpperCase()}`;
+
+          // Update Live Scoreboard Overlay
+          const sbRows = document.getElementById('scoreboard-rows');
+          const sbRoom = document.getElementById('sb-room-label');
+          if (sbRoom) sbRoom.textContent = `ROOM: ${this.roomId.toUpperCase()} • ${this.mpMode.toUpperCase()}`;
+          if (sbRows) {
+            const all = [this.buildMySnapshot(), ...Array.from(this.peers.values())].sort((a, b) => b.kills - a.kills);
+            sbRows.innerHTML = all.map(pl => `
+              <div style="display:flex; justify-content:space-between; align-items:center; padding:6px 10px; border-radius:8px; background:rgba(30,41,59,0.75); border-left:3px solid ${pl.color || '#38bdf8'};">
+                <span><b style="color:${pl.id === this.playerId ? '#ffd166' : '#f8fafc'};">${pl.name}</b> ${pl.id === this.playerId ? '(YOU)' : ''} ${pl.downed ? '💀' : ''}</span>
+                <span style="color:#7dd3fc;">LV.${pl.level} • ☠ ${pl.kills} • HP ${pl.hp}/${pl.maxHp}</span>
+              </div>
+            `).join('');
+          }
+        }
+      }
+
+      const net = new HybridMultiplayerNetwork();
+
+      /* =========================================================================
+         4. PROCEDURAL WEB AUDIO ENGINE (MULTI-INTERFACE MUSIC + RICH SFX)
+         ========================================================================= */
+<!-- ... existing code ... -->
+      const game = {
+        state: 'menu', // 'menu' | 'prep' | 'settings' | 'controls' | 'codex' | 'playing' | 'upgrade' | 'pause' | 'gameover'
+        prevMenuState: 'menu',
+        lang: 'en',
+        selectedHeroIdx: 0,
+        selectedDiffIdx: 0,
+        fxQuality: 'high',
+        autoFire: true,
+        timeElapsed: 0,
+        wave: 1,
+        kills: 0,
+        shards: 0,
+        pillarsDestroyed: 0,
+        bossSpawned: false,
+        bossDefeated: false,
+        camera: { x: 0, y: 0, shake: 0 },
+        worldRadius: 2100,
+        player: null,
+        enemies: [],
+        projectiles: [],
+        remoteProjectiles: [],
+        enemyBullets: [],
+        pickups: [],
+        pillars: [],
+        mines: [],
+        vortices: [],
+        particles: [],
+        floatingTexts: [],
+        stasisTimer: 0,
+        overdriveTimer: 0,
+        reviveProgress: 0,
+        hoveringInteractable: false,
+        keys: {},
+        mouse: { worldX: 0, worldY: 0, screenX: 0, screenY: 0, down: false },
+        joystick: { active: false, dx: 0, dy: 0, originX: 0, originY: 0 }
+      };
+
+      function showToast(msg) {
+<!-- ... existing code ... -->
+        game.enemies = [];
+        game.projectiles = [];
+        game.remoteProjectiles = [];
+        game.enemyBullets = [];
+        game.pickups = [];
+        game.pillars = [];
+        game.mines = [];
+        game.vortices = [];
+        game.particles = [];
+        game.floatingTexts = [];
+
+        game.player = {
+          x: (Math.random() - 0.5) * 160,
+          y: (Math.random() - 0.5) * 160,
+          radius: 18,
+          name: net.playerName,
+          color: hero.color,
+          hp: hero.hp,
+          maxHp: hero.hp,
+          downed: false,
+          hpRegen: 0.8,
+          energy: 100,
+          maxEnergy: 100,
+          speed: hero.speed,
+          dmgMult: hero.dmgMult,
+          fireRateMult: 1.0,
+          cdMult: 1.0,
+          bonusProjectiles: 0,
+          orbitOrbs: 2,
+          skillPower: 1.0,
+          magnetRadius: 130,
+          level: 1,
+          xp: 0,
+          xpNext: 45,
+          stance: 0, // 0: Aether Blades, 1: Prism Beam, 2: Chrono Orbs
+          fireTimer: 0,
+          dashCd: 0,
+          dashActive: 0,
+          dashDir: { x: 1, y: 0 },
+          blinkCd: 0,
+          gravityCd: 0,
+          stasisCd: 0,
+          overdriveCd: 0,
+          invuln: 0,
+          diffMult: diff.mult
+        };
+
+        // Spawn 3 Containment Pillars across Chapter I: The Clockwork Abyss
+        const pillarAngles = [0.4, 2.5, 4.6];
+        pillarAngles.forEach((ang, idx) => {
+          const dist = 760 + idx * 140;
+          game.pillars.push({
+            id: idx + 1,
+            x: Math.cos(ang) * dist,
+            y: Math.sin(ang) * dist,
+            radius: 36,
+            hp: Math.round(420 * diff.mult),
+            maxHp: Math.round(420 * diff.mult),
+            pulse: idx
+          });
+        });
+
+        // Initial wave enemies
+        for (let i = 0; i < 10; i++) spawnEnemy('skitterer');
+
+        document.getElementById('hud-hero-name').textContent = net.playerName.toUpperCase();
+        switchScreen('playing');
+      }
+
+      function handlePlayerDownedOrDefeat() {
+        const p = game.player;
+        if (!p) return;
+        // In Co-op with active online allies, enter downed state so allies can revive within 2 seconds
+        const aliveAllies = Array.from(net.peers.values()).filter(peer => peer.inMatch && !peer.downed);
+        if (net.mpMode === 'coop' && aliveAllies.length > 0) {
+          p.hp = 0;
+          p.downed = true;
+          showToast('💀 DOWNED! An ally can revive you by standing nearby!');
+          return;
+        }
+        endGame(false);
+      }
+
+      function spawnEnemy(type = 'skitterer', customX = null, customY = null) {
+<!-- ... existing code ... -->
+      function summonAetherVortex(wx, wy) {
+        const p = game.player;
+        if (!p || p.energy < 25) return;
+        p.energy -= 25;
+        game.vortices.push({
+          x: wx,
+          y: wy,
+          radius: 135 * p.skillPower,
+          life: 4.0,
+          tickTimer: 0
+        });
+        net.broadcastAction('vortex', { x: Math.round(wx), y: Math.round(wy) });
+        audio.sfxVortex();
+        unlockAchievement('vortex_weaver');
+        showToast('🌀 AETHER VORTEX SUMMONED!');
+      }
+
+      function firePlayerWeapon(aimAngle) {
+        const p = game.player;
+        if (!p || p.downed) return;
+        const odMult = game.overdriveTimer > 0 ? 1.55 : 1.0;
+        audio.sfxShoot(p.stance);
+        net.broadcastAction('shoot', {
+          x: Math.round(p.x),
+          y: Math.round(p.y),
+          ang: Number(aimAngle.toFixed(2)),
+          stance: p.stance,
+          dmg: Math.round(22 * p.dmgMult * odMult),
+          color: p.color
+        });
+
+        if (p.stance === 0) {
+<!-- ... existing code ... -->
+      function updateSimulation(dt) {
+        if (game.state !== 'playing' || !game.player) return;
+
+        const p = game.player;
+        game.timeElapsed += dt;
+        game.wave = 1 + Math.floor(game.timeElapsed / 22);
+
+        // Interpolate Remote Multiplayer Avatars & Check Co-op Ally Revival
+        let revivingAnyAlly = false;
+        net.peers.forEach(peer => {
+          peer.renderX += (peer.x - peer.renderX) * Math.min(1, dt * 12);
+          peer.renderY += (peer.y - peer.renderY) * Math.min(1, dt * 12);
+          if (net.mpMode === 'coop' && peer.inMatch && peer.downed && !p.downed) {
+            const dAlly = Math.hypot(peer.renderX - p.x, peer.renderY - p.y);
+            if (dAlly < 75) {
+              revivingAnyAlly = true;
+              game.reviveProgress += dt / 2.0; // 2 seconds proximity revive
+              if (game.reviveProgress >= 1) {
+                game.reviveProgress = 0;
+                net.broadcastAction('revive', { target: peer.id });
+                audio.sfxLevelUp();
+                showToast(getTranslation(game.lang, 'mp_revived'));
+              }
+            }
+          }
+        });
+        if (!revivingAnyAlly) game.reviveProgress = Math.max(0, game.reviveProgress - dt * 0.6);
+
+        // Cooldowns & Regeneration
+        p.fireTimer = Math.max(0, p.fireTimer - dt);
+        p.dashCd = Math.max(0, p.dashCd - dt);
+        p.dashActive = Math.max(0, p.dashActive - dt);
+        p.blinkCd = Math.max(0, p.blinkCd - dt);
+        p.gravityCd = Math.max(0, p.gravityCd - dt);
+        p.stasisCd = Math.max(0, p.stasisCd - dt);
+        p.overdriveCd = Math.max(0, p.overdriveCd - dt);
+        p.invuln = Math.max(0, p.invuln - dt);
+
+        if (game.stasisTimer > 0) game.stasisTimer = Math.max(0, game.stasisTimer - dt);
+        if (game.overdriveTimer > 0) game.overdriveTimer = Math.max(0, game.overdriveTimer - dt);
+
+        if (!p.downed) {
+          p.hp = Math.min(p.maxHp, p.hp + p.hpRegen * dt);
+          p.energy = Math.min(p.maxEnergy, p.energy + 9 * dt);
+        }
+
+        // Movement Input (Keyboard WASD/Arrows OR Mobile Analog Touch Joystick)
+        let moveX = 0;
+        let moveY = 0;
+        if (!p.downed) {
+          if (game.keys['KeyW'] || game.keys['ArrowUp']) moveY -= 1;
+          if (game.keys['KeyS'] || game.keys['ArrowDown']) moveY += 1;
+          if (game.keys['KeyA'] || game.keys['ArrowLeft']) moveX -= 1;
+          if (game.keys['KeyD'] || game.keys['ArrowRight']) moveX += 1;
+
+          if (game.joystick.active) {
+            moveX = game.joystick.dx;
+            moveY = game.joystick.dy;
+          }
+        }
+
+        const len = Math.hypot(moveX, moveY);
+<!-- ... existing code ... -->
+          // Hit Enemies
+          for (let j = 0; j < game.enemies.length; j++) {
+            const e = game.enemies[j];
+            if (!e.dead && Math.hypot(e.x - proj.x, e.y - proj.y) < e.radius + proj.radius) {
+              damageEnemy(e, proj.dmg);
+              spawnParticles(proj.x, proj.y, proj.color, 4, 90);
+              proj.pierce--;
+              if (proj.pierce <= 0) { proj.life = 0; break; }
+            }
+          }
+
+          // PvP Arena Mode: Hit Remote Players
+          if (net.mpMode === 'pvp' && proj.life > 0) {
+            net.peers.forEach(peer => {
+              if (peer.inMatch && !peer.downed && Math.hypot(peer.renderX - proj.x, peer.renderY - proj.y) < 20 + proj.radius) {
+                net.broadcastAction('pvp_hit', { target: peer.id, dmg: Math.round(proj.dmg * 0.65) });
+                spawnParticles(proj.x, proj.y, '#ff3b5c', 8, 130);
+                spawnFloatingText(peer.renderX, peer.renderY - 24, `-${Math.round(proj.dmg * 0.65)}`, '#ff3b5c');
+                proj.life = 0;
+              }
+            });
+          }
+
+          // Hit Containment Pillars
+<!-- ... existing code ... -->
+          if (proj.life <= 0) game.projectiles.splice(i, 1);
+        }
+
+        // Update Remote Player Visual Projectiles
+        for (let i = game.remoteProjectiles.length - 1; i >= 0; i--) {
+          const rp = game.remoteProjectiles[i];
+          rp.x += rp.vx * dt;
+          rp.y += rp.vy * dt;
+          rp.life -= dt;
+          if (rp.life <= 0) game.remoteProjectiles.splice(i, 1);
+        }
+
+        // Update Vortices
+<!-- ... existing code ... -->
+          // Contact Damage with Player
+          if (dist < e.radius + p.radius && p.invuln <= 0 && !p.downed) {
+            p.hp -= e.dmg;
+            p.invuln = 0.65;
+            game.camera.shake = 10;
+            audio.sfxHitPlayer();
+            spawnParticles(p.x, p.y, '#ff3b5c', 14, 180);
+            if (p.hp <= 0) { handlePlayerDownedOrDefeat(); return; }
+          }
+        }
+
+        // Update Enemy Bullets (Frozen in place during Chrono Stasis [F]!)
+        for (let i = game.enemyBullets.length - 1; i >= 0; i--) {
+          const b = game.enemyBullets[i];
+          if (game.stasisTimer <= 0) {
+            b.x += b.vx * dt;
+            b.y += b.vy * dt;
+            b.life -= dt;
+          }
+          if (Math.hypot(b.x - p.x, b.y - p.y) < b.radius + p.radius && p.invuln <= 0 && !p.downed) {
+            p.hp -= b.dmg;
+            p.invuln = 0.55;
+            audio.sfxHitPlayer();
+            b.life = 0;
+            if (p.hp <= 0) { handlePlayerDownedOrDefeat(); return; }
+          }
+          if (b.life <= 0) game.enemyBullets.splice(i, 1);
+        }
+
+        // Update Pickups & Magnetic Attraction
+<!-- ... existing code ... -->
+          // Render Player Projectiles
+          game.projectiles.forEach(proj => {
+            ctx.save();
+            ctx.translate(proj.x, proj.y);
+            ctx.rotate(Math.atan2(proj.vy, proj.vx));
+            ctx.fillStyle = proj.color;
+            ctx.shadowBlur = 10;
+            ctx.shadowColor = proj.color;
+            if (proj.kind === 'blade') {
+              ctx.beginPath();
+              ctx.arc(0, 0, proj.radius + 3, -0.9, 0.9);
+              ctx.lineWidth = 4;
+              ctx.strokeStyle = proj.color;
+              ctx.stroke();
+            } else {
+              ctx.beginPath();
+              ctx.arc(0, 0, proj.radius, 0, Math.PI * 2);
+              ctx.fill();
+            }
+            ctx.restore();
+          });
+
+          // Render Remote Multiplayer Projectiles
+          game.remoteProjectiles.forEach(rp => {
+            ctx.beginPath();
+            ctx.arc(rp.x, rp.y, rp.radius, 0, Math.PI * 2);
+            ctx.fillStyle = rp.color;
+            ctx.globalAlpha = 0.82;
+            ctx.fill();
+            ctx.globalAlpha = 1;
+          });
+
+          // Render Remote Online Players (Seamless Drop-In Avatars)
+          net.peers.forEach(peer => {
+            if (!peer.inMatch) return;
+            ctx.save();
+            ctx.translate(peer.renderX, peer.renderY);
+
+            // Ally/Enemy Aura Ring
+            ctx.beginPath();
+            ctx.arc(0, 0, 24, 0, Math.PI * 2);
+            ctx.strokeStyle = net.mpMode === 'pvp' ? 'rgba(255, 59, 92, 0.65)' : 'rgba(74, 222, 128, 0.55)';
+            ctx.lineWidth = 2;
+            ctx.stroke();
+
+            // Vessel Body
+            ctx.fillStyle = peer.downed ? '#475569' : (peer.color || '#38bdf8');
+            ctx.strokeStyle = '#ffffff';
+            ctx.lineWidth = 2.5;
+            ctx.beginPath();
+            ctx.arc(0, 0, 18, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+
+            // Nameplate & Health Bar
+            ctx.font = '700 12px "Chakra Petch", sans-serif';
+            ctx.textAlign = 'center';
+            ctx.fillStyle = net.mpMode === 'pvp' ? '#fda4af' : '#86efac';
+            ctx.fillText(`${peer.name} [LV.${peer.level || 1}]`, 0, -32);
+
+            const hpPct = Math.max(0, Math.min(1, (peer.hp || 0) / (peer.maxHp || 100)));
+            ctx.fillStyle = '#0f172a';
+            ctx.fillRect(-24, -26, 48, 5);
+            ctx.fillStyle = net.mpMode === 'pvp' ? '#ff3b5c' : '#4ade80';
+            ctx.fillRect(-24, -26, 48 * hpPct, 5);
+
+            if (peer.downed && net.mpMode === 'coop') {
+              ctx.fillStyle = '#fde047';
+              ctx.fillText('✚ STAND NEAR TO REVIVE', 0, 34);
+            }
+            ctx.restore();
+          });
+
+          // Render Enemies
+<!-- ... existing code ... -->
+          // Inner Clockwork Core Symbol
+          ctx.fillStyle = '#090d1e';
+          ctx.beginPath();
+          ctx.arc(0, 0, 7, 0, Math.PI * 2);
+          ctx.fill();
+
+          if (game.reviveProgress > 0) {
+            ctx.strokeStyle = '#4ade80';
+            ctx.lineWidth = 4;
+            ctx.beginPath();
+            ctx.arc(0, 0, 30, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * game.reviveProgress);
+            ctx.stroke();
+          }
+          ctx.restore();
+
+          // Render Particles & Floating Damage Numbers
+<!-- ... existing code ... -->
+      function applyLanguage(langCode) {
+        game.lang = langCode;
+        document.documentElement.lang = langCode;
+        document.documentElement.dir = langCode === 'ar' ? 'rtl' : 'ltr';
+
+        document.querySelectorAll('[data-i18n]').forEach(el => {
+          const key = el.getAttribute('data-i18n');
+          el.textContent = getTranslation(langCode, key);
+        });
+
+        const quickSel = document.getElementById('quick-lang-select');
+        const setSel = document.getElementById('settings-lang-select');
+        if (quickSel) quickSel.value = langCode;
+        if (setSel) setSel.value = langCode;
+        updatePlatformBadges();
+        net.updateNetworkUi();
+      }
+
+      function detectInitialRegionLanguage() {
+<!-- ... existing code ... -->
+      /* =========================================================================
+         12. INPUT EVENT LISTENERS (PC KEYBOARD/MOUSE + MOBILE TOUCH GESTURES)
+         ========================================================================= */
+      function copyInviteLink() {
+        const url = new URL(window.location.href);
+        url.searchParams.set('room', net.roomId);
+        const tempInput = document.createElement('input');
+        tempInput.value = url.toString();
+        document.body.appendChild(tempInput);
+        tempInput.select();
+        try {
+          document.execCommand('copy');
+        } catch (_) {}
+        document.body.removeChild(tempInput);
+        audio.sfxClick();
+        showToast(getTranslation(game.lang, 'mp_copied'));
+      }
+
+      function toggleMultiplayerMode() {
+        net.mpMode = net.mpMode === 'coop' ? 'pvp' : 'coop';
+        const sel = document.getElementById('select-mp-mode');
+        if (sel) sel.value = net.mpMode;
+        audio.sfxClick();
+        net.updateNetworkUi();
+        showToast(net.mpMode === 'coop' ? '🤝 CO-OP ALLIES MODE' : '⚔️ PVP ARENA MODE');
+      }
+
+      function bindAllEvents() {
+        // Initialize Web Audio on first user interaction
+        const unlockAudio = () => audio.init();
+        window.addEventListener('pointerdown', unlockAudio, { once: true });
+        window.addEventListener('keydown', unlockAudio, { once: true });
+
+        // Multiplayer Identity, Room & Mode Listeners
+        const nameInput = document.getElementById('input-player-name');
+        const roomInput = document.getElementById('input-room-code');
+        const mpModeSelect = document.getElementById('select-mp-mode');
+        if (nameInput) {
+          nameInput.value = net.playerName;
+          nameInput.addEventListener('input', e => {
+            net.playerName = e.target.value.trim() || 'ChronoWarden';
+            if (game.player) game.player.name = net.playerName;
+          });
+        }
+        if (roomInput) {
+          roomInput.value = net.roomId;
+          roomInput.addEventListener('change', e => {
+            audio.sfxClick();
+            net.setRoom(e.target.value);
+          });
+        }
+        if (mpModeSelect) {
+          mpModeSelect.addEventListener('change', e => {
+            audio.sfxClick();
+            net.mpMode = e.target.value;
+            net.updateNetworkUi();
+          });
+        }
+
+        document.getElementById('btn-menu-copy-link').addEventListener('click', copyInviteLink);
+        document.getElementById('btn-hud-invite').addEventListener('click', copyInviteLink);
+        document.getElementById('btn-pause-copy-link').addEventListener('click', copyInviteLink);
+        document.getElementById('btn-hud-mp-mode').addEventListener('click', toggleMultiplayerMode);
+        document.getElementById('btn-pause-mp-mode').addEventListener('click', toggleMultiplayerMode);
+        document.getElementById('btn-hud-roster').addEventListener('click', () => {
+          audio.sfxClick();
+          document.getElementById('scoreboard-overlay').classList.toggle('hidden');
+        });
+
+        // Global Hover & Click SFX on all buttons
+        document.addEventListener('mouseover', e => {
+<!-- ... existing code ... -->
+        // Keyboard Standard & Custom Hotkeys
+        window.addEventListener('keydown', e => {
+          game.keys[e.code] = true;
+
+          if (e.code === 'Tab' && game.state === 'playing') {
+            e.preventDefault();
+            document.getElementById('scoreboard-overlay').classList.remove('hidden');
+          }
+
+          if (e.code === 'Escape' || e.code === 'KeyP') {
+            if (game.state === 'playing') { audio.sfxClick(); switchScreen('pause'); }
+            else if (game.state === 'pause') { audio.sfxClick(); switchScreen('playing'); }
+          }
+<!-- ... existing code ... -->
+        window.addEventListener('keyup', e => {
+          game.keys[e.code] = false;
+          if (e.code === 'Tab') {
+            document.getElementById('scoreboard-overlay').classList.add('hidden');
+          }
+        });
+
+        // Mobile Virtual Analog Joystick (Finger Touch)
+<!-- ... existing code ... -->window.onload = async () => {
+        canvas.width = window.innerWidth;
+        canvas.height = window.innerHeight;
+        resizeCursorCanvas();
+
+        injectMasterLogoAndFavicons();
+        populateDynamicLists();
+        bindAllEvents();
+
+        const detectedLang = detectInitialRegionLanguage();
+        applyLanguage(detectedLang);
+        refreshInputMode();
+
+        // Garante que o menu principal apareça sem depender de rede
+        if (typeof switchScreen === 'function') {
+          switchScreen('main-menu');
+        } else {
+          const mainMenu = document.getElementById('screen-main-menu');
+          if (mainMenu) mainMenu.classList.remove('hidden');
+        }
+
+        // Inicia o loop do jogo imediatamente
+        requestAnimationFrame(mainLoop);
+
+        // Conecta a rede em segundo plano sem bloquear a tela
+        Promise.resolve(net.init()).catch((err) => {
+          console.warn('Rede iniciada em modo local/offline:', err);
+        });
+      };
+        requestAnimationFrame(mainLoop);
+      };
+    })();
+  </script>
+</body>
+</html>
